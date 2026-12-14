@@ -3,6 +3,11 @@
 #include "config.h"
 #include "util.h"
 #include "mpris.h"
+#include "ui_config.h"
+#ifdef MOZART_WAYLAND
+#include "wayland_ui.h"
+#endif
+#include <iostream>
 #include <ftxui/component/screen_interactive.hpp>
 #include <ftxui/component/component.hpp>
 #include <ftxui/component/event.hpp>
@@ -38,9 +43,31 @@ int main(int argc, char* argv[]) {
     auto files = loadLib();
     auto starred = loadStars();
     loadCfg(volume, shuffle, repeat, lastTrack, lastPos, showStarredOnly);
+    UiConfig uiCfg = loadUiConfig();
 
+    bool forceTui = false, forceWayland = false;
+    std::string screenshotTest;
     for (int i = 1; i < argc; i++) {
         std::string arg = argv[i];
+        if (arg == "--tui") { forceTui = true; continue; }
+        if (arg == "--wayland") { forceWayland = true; continue; }
+        if (arg.rfind("--screenshot-test=", 0) == 0) {
+            screenshotTest = arg.substr(18);
+            continue;
+        }
+        if (arg == "--help" || arg == "-h") {
+            std::cout << "mozart — terminal/Wayland music player\n"
+                         "Usage: mozart [--tui|--wayland] [files|dirs...]\n"
+                         "  (no args)   scan of paths given; add folders with 'a' in the UI\n"
+                         "  --tui       force the terminal UI\n"
+                         "  --wayland   force the native Wayland window (default on Wayland)\n"
+                         "  --help      this text\n";
+            return 0;
+        }
+        if (arg == "--version" || arg == "-V") {
+            std::cout << "mozart 0.2.0\n";
+            return 0;
+        }
         if (fs::is_directory(arg)) {
             scanDir(arg, files);
         } else if (fs::is_regular_file(arg) && isAudio(fs::path(arg).extension().string())) {
@@ -64,6 +91,13 @@ int main(int argc, char* argv[]) {
     }
 
     int sel = std::clamp(lastTrack >= 0 ? lastTrack : 0, 0, std::max(0, (int)files.size() - 1));
+#ifdef MOZART_WAYLAND
+    if (!screenshotTest.empty())
+        return runScreenshotTest(player, files, starred, volume, shuffle, repeat,
+                                 showStarredOnly, uiCfg, screenshotTest.c_str());
+#else
+    (void)screenshotTest;
+#endif
     int scrollOff = 0;
     Mpris mpris(player, shuffle, repeat, volume);
     bool searchMode = false;
@@ -113,6 +147,23 @@ int main(int argc, char* argv[]) {
         }
     };
 
+    bool waylandDone = false;
+#ifdef MOZART_WAYLAND
+    if (!forceTui && (forceWayland || getenv("WAYLAND_DISPLAY"))) {
+        int rc = runWaylandUI(player, files, starred, volume, shuffle, repeat,
+                              showStarredOnly, sel, uiCfg, g_quitSig,
+                              [&] { mpris.update(); });
+        if (rc == 0) waylandDone = true;
+        else if (forceWayland) {
+            std::cerr << "mozart: Wayland unavailable, falling back to TUI\n";
+        }
+    }
+#else
+    if (forceWayland) std::cerr << "mozart: built without Wayland support, using TUI\n";
+    (void)forceWayland;
+#endif
+
+    if (!waylandDone) {
     auto screen = ftxui::ScreenInteractive::Fullscreen();
 
     auto renderer = ftxui::Renderer([&] {
@@ -412,11 +463,13 @@ int main(int argc, char* argv[]) {
 
     done = true;
     refreshThread.join();
+    } // TUI loop
 
     int64_t finalPos = (player.isPlaying() || player.isPaused()) ? player.position() : 0;
     saveCfg(volume, shuffle, repeat, showStarredOnly, player.currentIndex(), finalPos);
     saveStars(starred);
     saveLib(files);
+    saveUiConfig(uiCfg);
 
     return 0;
 }

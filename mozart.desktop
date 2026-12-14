@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Mozart
+GenericName=Music Player
+Comment=A fast music player with terminal and native Wayland interfaces
+Exec=mozart
+Icon=mozart
+Categories=Audio;Music;Player;
+StartupWMClass=mozart
+Terminal=false
+Keywords=music;player;wayland;tui;

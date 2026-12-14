@@ -31,6 +31,11 @@ public:
     int64_t position() const;
     int64_t duration() const;
     const std::string& currentTitle() const { return m_title; }
+    const std::string& currentArtist() const { return m_artist; }
+    const std::string& currentAlbum() const { return m_album; }
+    const std::string& currentGenre() const { return m_genre; }
+    const std::string& currentDate() const { return m_date; }
+    const std::string& currentArtwork() const { return m_artworkPath; }
     int songCount() const { return (int)m_files.size(); }
     const std::vector<std::string>& playlist() const { return m_files; }
 
@@ -39,6 +44,8 @@ private:
     void attach();
     void advance(int dir);
     void loadTrack(int idx);
+    void fillMeta(libvlc_media_t* media);
+    void tryExtractArtwork(libvlc_media_t* media);
 
     libvlc_instance_t* m_inst;
     libvlc_media_player_t* m_mp;
@@ -52,5 +59,10 @@ private:
     int m_repeat;
     bool m_shuffle;
     std::string m_title;
+    std::string m_artist;
+    std::string m_album;
+    std::string m_genre;
+    std::string m_date;
+    std::string m_artworkPath;
     std::atomic<int> m_needAdvance{0};
 };

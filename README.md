@@ -1,12 +1,45 @@
-# Mozart - terminal music player
+# Mozart - music player for the terminal and Wayland
 
-A fast, minimal and suckless TUI music player.
+A fast, minimal music player with two interfaces over the same libVLC
+playback engine:
+
+- **Native Wayland window** (default when `WAYLAND_DISPLAY` is set): a
+  normal `xdg_toplevel` application (`app_id=mozart`) with cover art,
+  a clickable/scrollable playlist, seek/volume drag bars, and a live
+  appearance panel. Floating, tiling, size and workspace are entirely
+  up to your compositor's window rules for `mozart`.
+- **TUI** (`--tui`, or whenever Wayland is unavailable): the original
+  fullscreen terminal UI.
+
+There is one built-in theme. All settings — playback, UI preferences
+and theme colours — live in the single file `~/.config/mozart/config`
+(created on demand, `key=value` lines). Colour keys are optional and
+take `#RRGGBB` values; anything absent falls back to the built-in
+theme.
+
+(one key per line). Window opacity is left to your compositor, e.g.
+a window rule matching `app_id=mozart`. Your library and starred
+tracks are state, kept separately in `~/.local/state/mozart/`.
+
+Press `,` (or the **Style** button) in the Wayland UI to customize the
+rest, applied instantly and saved to the same config file:
+
+- 5 layouts (clean, sidebar, top, focus, compact — also auto-adapts to
+  narrow windows)
+- Corner radius (0 = sharp edges, the default), artwork pane and
+  visualiser toggles
+- Accessibility zoom 70%–250% (`Ctrl`+`+`/`-`/`0`, `Ctrl`+mousewheel, or
+  the Style panel) scaling text, controls and spacing
+
+Text is always rendered in a monospace font.
+
 On Linux, Mozart registers itself as `org.mpris.MediaPlayer2.mozart` on the
 session bus, so it shows up in MPRIS-aware status bars (e.g. Waybar's `mpris`
 module) and media control tools. On other platforms it builds without MPRIS.
 
     make MPRIS=1    # Linux build with MPRIS (default on Linux)
     make MPRIS=0    # universal build without MPRIS
+    make WAYLAND=0  # build without the Wayland GUI (auto-detected)
 
 
 ![Mozart](./.github/assets/mozart.png)
@@ -18,6 +51,8 @@ module) and media control tools. On other platforms it builds without MPRIS.
 - FTXUI
 - C++20 compiler
 - sdbus-c++ 2.x (Linux only, for MPRIS support)
+- wayland-client, wayland-protocols, cairo, pango, gdk-pixbuf, libxkbcommon
+  (Wayland GUI only; auto-detected at build time)
 
 ## Installation
 
