@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="https://raw.githubusercontent.com/yashsio/mozart/main/assets/mozart.png" alt="Mozart logo">
+</p>
+
 # Mozart - music player for the terminal and Wayland
 
 A fast, minimal music player with two interfaces over the same libVLC
