@@ -70,7 +70,7 @@ int main(int argc, char* argv[]) {
         }
         if (fs::is_directory(arg)) {
             scanDir(arg, files);
-        } else if (fs::is_regular_file(arg) && isAudio(fs::path(arg).extension().string())) {
+        } else if (fs::is_regular_file(arg) && isMedia(fs::path(arg).extension().string())) {
             if (std::find(files.begin(), files.end(), arg) == files.end())
                 files.push_back(arg);
         }

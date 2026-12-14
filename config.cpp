@@ -171,7 +171,7 @@ void saveCfg(int vol, bool shuf, int rep, bool starredOnly, int lastTrack, int64
 void scanDir(const std::string& path, std::vector<std::string>& out) {
     try {
         for (auto& entry : fs::recursive_directory_iterator(path)) {
-            if (entry.is_regular_file() && isAudio(entry.path().extension().string())) {
+            if (entry.is_regular_file() && isMedia(entry.path().extension().string())) {
                 auto p = entry.path().string();
                 if (std::find(out.begin(), out.end(), p) == out.end())
                     out.push_back(p);

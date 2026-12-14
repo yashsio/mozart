@@ -58,6 +58,7 @@ private:
     int m_vol;
     int m_repeat;
     bool m_shuffle;
+    bool m_hasAudio = true;  // false for video-only files
     std::string m_title;
     std::string m_artist;
     std::string m_album;

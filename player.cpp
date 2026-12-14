@@ -10,8 +10,10 @@
 namespace fs = std::filesystem;
 
 static libvlc_instance_t* createVlcInstance() {
-    const char* argv[] = {"player", "-q"};
-    return libvlc_new(2, argv);
+    // --no-video: video containers play their audio track only, with
+    // no video window and no wasted video decoding.
+    const char* argv[] = {"player", "-q", "--no-video"};
+    return libvlc_new(3, argv);
 }
 
 Player::Player()
@@ -202,6 +204,17 @@ void Player::loadTrack(int idx) {
     m_date.clear();
     m_artworkPath.clear();
     fillMeta(media);
+    // Video-only files have nothing to play in audio-only mode:
+    // remember that so play paths skip them instead of instantly
+    // hitting end-of-stream.
+    m_hasAudio = false;
+    {
+        libvlc_media_track_t** tracks = nullptr;
+        unsigned n = libvlc_media_tracks_get(media, &tracks);
+        for (unsigned i = 0; i < n; i++)
+            if (tracks[i] && tracks[i]->i_type == libvlc_track_audio) m_hasAudio = true;
+        if (tracks) libvlc_media_tracks_release(tracks, n);
+    }
 
     libvlc_media_player_set_media(m_mp, media);
     libvlc_media_release(media);
@@ -250,6 +263,10 @@ void Player::setFiles(const std::vector<std::string>& files) {
 void Player::play() {
     if (m_files.empty() || !m_mp) return;
     if (m_idx < 0) loadTrack(0);
+    if (!m_hasAudio) {
+        if ((int)m_files.size() > 1) m_needAdvance = 1;
+        return;
+    }
     libvlc_media_player_play(m_mp);
 }
 
@@ -271,7 +288,7 @@ void Player::pollAdvance() {
 void Player::advance(int dir) {
     if (m_files.empty() || !m_mp) return;
 
-    if (m_repeat == 1) {
+    if (m_repeat == 1 && m_hasAudio) {
         libvlc_media_player_set_time(m_mp, 0);
         libvlc_media_player_play(m_mp);
         return;
@@ -286,6 +303,10 @@ void Player::advance(int dir) {
     }
 
     loadTrack(next);
+    if (!m_hasAudio) {
+        if ((int)m_files.size() > 1) m_needAdvance = 1;
+        return;
+    }
     libvlc_media_player_play(m_mp);
 }
 
@@ -333,6 +354,10 @@ void Player::playIndex(int idx) {
         if (it != m_shuf.end()) m_shufPos = (int)(it - m_shuf.begin());
     }
     loadTrack(idx);
+    if (!m_hasAudio) {
+        if ((int)m_files.size() > 1) m_needAdvance = 1;
+        return;
+    }
     libvlc_media_player_play(m_mp);
 }
 

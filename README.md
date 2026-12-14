@@ -31,7 +31,9 @@ rest, applied instantly and saved to the same config file:
 - Accessibility zoom 70%–250% (`Ctrl`+`+`/`-`/`0`, `Ctrl`+mousewheel, or
   the Style panel) scaling text, controls and spacing
 
-Text is always rendered in a monospace font.
+Text is always rendered in a monospace font. Video files (mkv, mp4,
+webm, …) can be added to the library too — their audio track is
+played (marked with ▶ in the playlist); there is no video output.
 
 On Linux, Mozart registers itself as `org.mpris.MediaPlayer2.mozart` on the
 session bus, so it shows up in MPRIS-aware status bars (e.g. Waybar's `mpris`

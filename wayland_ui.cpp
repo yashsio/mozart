@@ -215,6 +215,7 @@ struct TrackMeta {
     std::string title, artist, album, artwork;
     int64_t durationMs = 0;
     bool done = false;
+    bool hasAudio = true;
 };
 
 struct App {
@@ -492,6 +493,14 @@ void App::startMetaScan() {
                 }
                 int64_t dur = libvlc_media_get_duration(media);
                 if (dur > 0) tm.durationMs = dur;
+                tm.hasAudio = false;
+                {
+                    libvlc_media_track_t** tracks = nullptr;
+                    unsigned n = libvlc_media_tracks_get(media, &tracks);
+                    for (unsigned i = 0; i < n; i++)
+                        if (tracks[i] && tracks[i]->i_type == libvlc_track_audio) tm.hasAudio = true;
+                    if (tracks) libvlc_media_tracks_release(tracks, n);
+                }
                 libvlc_media_release(media);
             }
             if (metaStop.load()) break;
@@ -774,6 +783,7 @@ void App::drawPlaylist(cairo_t* cr, double x, double y, double w, double h, cons
             tx += 20;
         }
         std::string name = stripExt(files[i]);
+        if (isVideo(fs::path(files[i]).extension().string())) name = "\u25b6 " + name;
         drawText(cr, ui, tx, ry, w - (tx - x) - 14, rowH, name, 14.5,
                  (isCur || isSel) ? 700 : 400, isCur ? pal.accent : (isSel ? pal.text : pal.muted));
         addHit(x + 2, ry + 2, w - 4, rowH - 4, HK_ROW, i);
@@ -932,11 +942,16 @@ void App::drawCleanLayout(cairo_t* cr, int w, int h, const Palette& pal) {
             drawText(cr, ui, ix, ry, 18 * ZS, rowH, "♪", 14, 700, pal.accent);
             ix += 18 * ZS;
         }
+        if (isVideo(fs::path(path).extension().string())) {
+            drawText(cr, ui, ix, ry, 18 * ZS, rowH, "\u25b6", 11, 400, pal.accent2);
+            ix += 18 * ZS;
+        }
         std::string title = tm.title.empty() ? stripExt(path) : tm.title;
         drawText(cr, ui, ix, ry + 5 * ZS, titleW - (ix - titleX), 22 * ZS, title, 14.5,
                  isCur ? 700 : 400, isCur ? pal.accent : pal.text);
         std::string sub = tm.artist;
-        if (sub.empty() && tm.done) sub = "";
+        if (tm.done && !tm.hasAudio && isVideo(fs::path(path).extension().string()))
+            sub += std::string(sub.empty() ? "" : " \xc2\xb7 ") + "no audio";
         if (!sub.empty())
             drawText(cr, ui, ix, ry + 27 * ZS, titleW - (ix - titleX), 18 * ZS, sub, 12, 400, pal.muted);
         if (showAlbum && !tm.album.empty())
@@ -981,6 +996,9 @@ void App::drawCleanLayout(cairo_t* cr, int w, int h, const Palette& pal) {
     if (cartist.empty()) cartist = "Unknown artist";
     std::string csub = cartist;
     if (!player.currentAlbum().empty()) csub += " · " + player.currentAlbum();
+    if (player.currentIndex() >= 0 && player.currentIndex() < (int)files.size() &&
+        isVideo(fs::path(files[player.currentIndex()]).extension().string()))
+        csub += " · Video";
     double infoW = 220 * fsW;
     drawText(cr, ui, infoX, barY + 16 * ZS, infoW, 24 * ZS,
              ctitle.empty() ? "No track" : ctitle, 15, 700, pal.text);

@@ -39,6 +39,18 @@ bool isAudio(const std::string& ext) {
         || e == ".aac" || e == ".m4a" || e == ".wma" || e == ".opus";
 }
 
+bool isVideo(const std::string& ext) {
+    std::string e = ext;
+    std::transform(e.begin(), e.end(), e.begin(), ::tolower);
+    return e == ".mp4" || e == ".mkv" || e == ".webm" || e == ".avi"
+        || e == ".mov" || e == ".m4v" || e == ".ts" || e == ".mts"
+        || e == ".mpg" || e == ".mpeg" || e == ".wmv" || e == ".ogv" || e == ".3gp";
+}
+
+bool isMedia(const std::string& ext) {
+    return isAudio(ext) || isVideo(ext);
+}
+
 int playlistBodyRows(int rows, bool hasSongs) {
     // Rows the playlist may use: terminal height minus the window border (2),
     // the splash line, the three separators, the library header, the status
