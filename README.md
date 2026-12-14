@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/yashsio/mozart/main/assets/mozart.png" alt="Mozart logo" height="300">
+  <img src="https://raw.githubusercontent.com/yashsio/mozart/main/assets/mozart.png" alt="Mozart logo" height="300" width="500">
 </p>
 
 # Mozart - music player for the terminal and Wayland
